@@ -1,11 +1,3 @@
-# AgriSky Share — front-end CI/CD pipeline
-# COM682 Cloud Native Development · Coursework 2 · Jihaoyu Yang · B01089318
-#
-# Runs on a self-hosted agent pool: the organisation does not grant
-# Microsoft-hosted parallel jobs, so the build executes on an agent the
-# developer runs. The definition itself follows the Lab 10 pattern:
-# assemble the static site, verify it, publish a downloadable artifact.
-
 trigger:
   branches:
     include:
