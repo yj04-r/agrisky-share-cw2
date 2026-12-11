@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriSky Share — drone imagery for farm teams</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21c0-5 2-8 7-9-1 6-3 8-7 9z"></path>
+          <path d="M12 21c0-5-2-8-7-9 1 6 3 8 7 9z"></path>
+          <path d="M12 21V9"></path>
+          <circle cx="12" cy="5" r="2"></circle>
+        </svg>
+      </span>
+      <span class="brand-text"><span>AgriSky Share</span><small>B01089318 · COM682</small></span>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="field-inline">
+        <span>Farm</span>
+        <select id="farmSelect" aria-label="Farm"></select>
+      </label>
+      <span class="user-chip" id="userChip">A. Patel · agronomist</span>
+      <button class="btn btn-ghost" id="helpBtn" type="button">Help</button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- ============ TOOLBAR ============ -->
+  <section class="toolbar" aria-label="Filters">
+    <div class="filters">
+      <label class="field-inline">
+        <span>Field</span>
+        <select id="filterField"><option value="">All fields</option></select>
+      </label>
+      <label class="field-inline">
+        <span>Crop</span>
+        <select id="filterCrop"><option value="">All crops</option></select>
+      </label>
+      <label class="field-inline">
+        <span>From</span>
+        <input type="date" id="filterFrom">
+      </label>
+      <label class="field-inline">
+        <span>To</span>
+        <input type="date" id="filterTo">
+      </label>
+      <button class="btn btn-primary" id="applyFilters" type="button">Apply</button>
+      <button class="btn btn-ghost" id="resetFilters" type="button">Reset</button>
+    </div>
+    <div class="toolbar-right">
+      <span class="result-count" id="resultCount">— images</span>
+      <button class="btn btn-accent" id="openUpload" type="button">+ Upload flight images</button>
+    </div>
+  </section>
+
+  <!-- ============ GALLERY ============ -->
+  <section id="gallery" class="gallery" aria-live="polite"></section>
+
+  <section id="emptyState" class="empty" hidden>
+    <h2>No images for this farm yet</h2>
+    <p>Upload a survey batch to start the gallery for <strong id="emptyFarm">farm-017</strong>.</p>
+  </section>
+
+  <nav class="pager" id="pager" hidden>
+    <button class="btn btn-ghost" id="prevPage" type="button">‹ Prev</button>
+    <span class="pager-info" id="pagerInfo">1 / 1</span>
+    <button class="btn btn-ghost" id="nextPage" type="button">Next ›</button>
+  </nav>
+
+  <footer class="pagefoot">
+    <span>AgriSky Share · static site on Blob <code>$web</code> · REST API on Azure Logic Apps</span>
+    <button class="linkish" id="showApi" type="button">API endpoints</button>
+  </footer>
+</main>
+
+<!-- ============ UPLOAD DIALOG ============ -->
+<dialog id="uploadDialog" class="dialog dialog-lg">
+  <form method="dialog" class="dialog-head">
+    <h2>Upload flight images</h2>
+    <button class="icon-btn" value="cancel" aria-label="Close">✕</button>
+  </form>
+
+  <div class="dialog-body">
+    <div class="form-grid">
+      <label class="field"><span>Field</span><select id="upField"></select></label>
+      <label class="field"><span>Crop</span><select id="upCrop"></select></label>
+      <label class="field"><span>Flight date</span><input type="date" id="upDate"></label>
+      <label class="field"><span>Sensor</span>
+        <select id="upSensor">
+          <option value="RGB 5280x3956 @100m">RGB 5280×3956 @100 m</option>
+          <option value="Multispectral 2592x1944 @100m">Multispectral 2592×1944 @100 m</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="dropzone" id="dropzone" tabindex="0" role="button">
+      <strong>Drag and drop hundreds of images</strong>
+      <span>or <label class="linkish" for="fileInput">browse files</label> · JPEG / PNG · max 40 MB each</span>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    </div>
+
+    <div class="queue-summary" id="queueSummary" hidden>
+      <span id="queueProgressText">0 / 0 uploaded</span>
+      <span id="queueRetryText" class="muted"></span>
+      <button class="btn btn-ghost btn-sm" id="clearQueue" type="button">Clear finished</button>
+    </div>
+
+    <ul class="queue" id="queue"></ul>
+  </div>
+
+  <div class="dialog-foot">
+    <span class="muted" id="uploadHint">Files upload four at a time; failed files retry automatically.</span>
+    <div>
+      <button class="btn btn-ghost" id="closeUpload" type="button">Cancel</button>
+      <button class="btn btn-accent" id="startUpload" type="button">Upload all</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ============ VIEW DIALOG ============ -->
+<dialog id="viewDialog" class="dialog dialog-lg">
+  <form method="dialog" class="dialog-head">
+    <h2 id="viewTitle">Image</h2>
+    <button class="icon-btn" value="cancel" aria-label="Close">✕</button>
+  </form>
+  <div class="dialog-body view-body">
+    <figure class="view-figure">
+      <img id="viewImage" alt="">
+      <figcaption id="viewCaption" class="muted"></figcaption>
+    </figure>
+    <dl class="meta" id="viewMeta"></dl>
+  </div>
+</dialog>
+
+<!-- ============ EDIT DIALOG ============ -->
+<dialog id="editDialog" class="dialog">
+  <form method="dialog" class="dialog-head">
+    <h2>Edit metadata</h2>
+    <button class="icon-btn" value="cancel" aria-label="Close">✕</button>
+  </form>
+  <div class="dialog-body">
+    <p class="muted" id="editSubtitle">Metadata only — the image file itself is immutable.</p>
+    <div class="form-grid">
+      <label class="field"><span>Field</span><input type="text" id="editField" list="fieldOptions"></label>
+      <label class="field"><span>Crop</span><input type="text" id="editCrop" list="cropOptions"></label>
+      <label class="field"><span>Captured at</span><input type="datetime-local" id="editCaptured"></label>
+      <label class="field"><span>Tags (comma separated)</span><input type="text" id="editTags" placeholder="blight-suspect, drainage"></label>
+    </div>
+    <label class="field"><span>Notes</span><textarea id="editNotes" rows="3" placeholder="Wet patch near gate"></textarea></label>
+    <div class="translate-row" id="translateRow" hidden>
+      <button class="btn btn-ghost btn-sm" id="translateBtn" type="button">Translate notes → FR</button>
+      <span class="muted" id="translateOut"></span>
+    </div>
+  </div>
+  <div class="dialog-foot">
+    <span class="muted" id="editStatus"></span>
+    <div>
+      <button class="btn btn-ghost" id="cancelEdit" type="button">Cancel</button>
+      <button class="btn btn-primary" id="saveEdit" type="button">Save changes</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ============ HELP DIALOG ============ -->
+<dialog id="helpDialog" class="dialog">
+  <form method="dialog" class="dialog-head">
+    <h2>AgriSky help</h2>
+    <button class="icon-btn" value="cancel" aria-label="Close">✕</button>
+  </form>
+  <div class="dialog-body">
+    <p class="muted">Ask about uploads, fields, retention or sharing. Answers come from the platform FAQ.</p>
+    <div class="ask-row">
+      <input type="text" id="helpQuestion" placeholder="How many images can I upload at once?">
+      <button class="btn btn-primary" id="askBtn" type="button">Ask</button>
+    </div>
+    <div class="answer" id="helpAnswer" hidden>
+      <p class="answer-text" id="helpAnswerText"></p>
+      <p class="muted small" id="helpConfidence"></p>
+    </div>
+  </div>
+</dialog>
+
+<!-- ============ API DIALOG ============ -->
+<dialog id="apiDialog" class="dialog dialog-lg">
+  <form method="dialog" class="dialog-head">
+    <h2>REST endpoints in use</h2>
+    <button class="icon-btn" value="cancel" aria-label="Close">✕</button>
+  </form>
+  <div class="dialog-body">
+    <table class="api-table">
+      <thead><tr><th>Op</th><th>Method</th><th>URI</th></tr></thead>
+      <tbody id="apiTableBody"></tbody>
+    </table>
+  </div>
+</dialog>
+
+<datalist id="fieldOptions"></datalist>
+<datalist id="cropOptions"></datalist>
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

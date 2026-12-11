@@ -1,0 +1,97 @@
+# AgriSky Share — front-end CI/CD pipeline
+# COM682 Cloud Native Development · Coursework 2 · Jihaoyu Yang · B01089318
+#
+# What this does
+#   1. runs on every push to main
+#   2. copies the static site (index.html + css + js) into a build artifact
+#   3. publishes the artifact — this is the "working build" the brief asks for
+#   4. OPTIONAL: pushes the same files to the $web container, i.e. deployment
+#
+# Where to paste it
+#   Azure DevOps > your project > Pipelines > New pipeline > GitHub >
+#   pick the repository > Existing Azure Pipelines YAML file > /azure-pipelines.yml
+#
+# Repo layout this file expects (push the CONTENTS of frontend/ as the repo root):
+#   index.html
+#   css/styles.css
+#   js/app.js
+#   azure-pipelines.yml        <- this file
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  artifactName: agrisky-frontend
+  # only used by the optional deploy step
+  storageAccount: REPLACEWITHSTORAGEA
+
+steps:
+  - checkout: self
+    displayName: Checkout repository
+
+  # 1. A static site has no compiler, so the "build" is assembling the files
+  #    that must reach the web host. Anything not listed here never ships.
+  - task: CopyFiles@2
+    displayName: Assemble static site
+    inputs:
+      SourceFolder: $(Build.SourcesDirectory)
+      Contents: |
+        index.html
+        css/**
+        js/**
+      TargetFolder: $(Build.ArtifactStagingDirectory)
+      CleanTargetFolder: true
+      OverWrite: true
+
+  # 2. Fail fast if the entry point went missing — a green build must mean
+  #    something. This is the check that makes the artifact trustworthy.
+  - task: PowerShell@2
+    displayName: Verify entry point and assets
+    inputs:
+      targetType: inline
+      script: |
+        $root = "$(Build.ArtifactStagingDirectory)"
+        $required = @("index.html", "css/styles.css", "js/app.js")
+        foreach ($file in $required) {
+          $path = Join-Path $root $file
+          if (-not (Test-Path $path)) { throw "Missing required file: $file" }
+          $size = (Get-Item $path).Length
+          Write-Host "OK  $file  ($size bytes)"
+        }
+
+  # 3. The artifact is the build output the marker can see in the run summary.
+  - task: PublishBuildArtifacts@1
+    displayName: Publish build artifact
+    inputs:
+      PathtoPublish: $(Build.ArtifactStagingDirectory)
+      ArtifactName: $(artifactName)
+      publishLocation: Container
+
+  # 4. OPTIONAL BONUS — automatic deployment to the live static website.
+  #    Requires a service connection named "agrisky-azure" with Contributor
+  #    on the storage account. Comment this whole block out if you have not
+  #    set the connection up: the build above already meets the brief.
+  #
+  # - task: AzureCLI@2
+  #   displayName: Deploy to $web (bonus)
+  #   inputs:
+  #     azureSubscription: agrisky-azure
+  #     scriptType: bash
+  #     scriptLocation: inlineScript
+  #     inlineScript: |
+  #       az storage blob upload-batch \
+  #         --account-name $(storageAccount) \
+  #         --auth-mode login \
+  #         --destination '$web' \
+  #         --source '$(Build.ArtifactStagingDirectory)' \
+  #         --overwrite
