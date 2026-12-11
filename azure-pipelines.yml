@@ -1,3 +1,11 @@
+# AgriSky Share — front-end CI/CD pipeline
+# COM682 Cloud Native Development · Coursework 2 · Jihaoyu Yang · B01089318
+#
+# Runs on a self-hosted agent pool (agrisky-pool): the organisation does not
+# grant Microsoft-hosted parallel jobs, so the build executes on an agent the
+# developer runs. The pipeline definition itself is the Lab 10 pattern:
+# assemble the static site, verify it, publish a downloadable artifact.
+
 trigger:
   branches:
     include:
@@ -18,6 +26,8 @@ steps:
   - checkout: self
     displayName: Checkout repository
 
+  # A static site has no compiler: the "build" is assembling the files that
+  # must reach the web host. Anything not listed here never ships.
   - task: CopyFiles@2
     displayName: Assemble static site
     inputs:
@@ -30,6 +40,7 @@ steps:
       CleanTargetFolder: true
       OverWrite: true
 
+  # A green build must mean something: fail if an entry point went missing.
   - task: Bash@3
     displayName: Verify entry point and assets
     inputs:
